@@ -1,5 +1,6 @@
-# 📌 useMe
+# 📌 Custom Hook
 
+## ✔️ useMe, useRecord
 - `Tanstack`을 이용한 서버 상태 관리
 - `zustand`를 이용한 클라이언트 상태 관리
 
@@ -60,6 +61,61 @@ export default function useMe() {
     isLoggedIn,
     logInUser,
     logOutUser,
+  };
+}
+```
+</details>
+<details>
+  <summary>useRecord (지출 데이터 상태 관리를 위한 커스텀 훅)</summary>
+  <br/>
+
+```javascript
+export default function useRecord() {
+  const queryClient = useQueryClient();
+  let recordDatasByMonth = [];
+
+  const { month, selectMonth } = useRecordStore(
+    useShallow((state) => ({
+      month: state.month,
+      selectMonth: state.selectMonth,
+    }))
+  );
+
+  const { data: records, isLoading } = useQuery({
+    queryKey: ["record"],
+    queryFn: () => api.record.getRecords(),
+  });
+
+  const { mutateAsync: createRecord } = useMutation({
+    mutationFn: (newRecordData) => api.record.createRecord(newRecordData),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["record"] }),
+  });
+
+  const { mutateAsync: deleteRecord } = useMutation({
+    mutationFn: (deletedRecordId) => api.record.deleteRecord(deletedRecordId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["record"] }),
+  });
+
+  const { mutateAsync: updateRecord } = useMutation({
+    mutationFn: (newRecordData) => api.record.updateRecord(newRecordData),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["record"] }),
+  });
+
+  if (records) {
+    recordDatasByMonth = records.filter(
+      (record) => +record.date.split("-")[1] === +month
+    );
+  }
+
+  return {
+    records,
+    isLoading,
+    createRecord,
+    deleteRecord,
+    updateRecord,
+    month,
+    selectMonth,
+    recordDatasByMonth,
   };
 }
 ```
